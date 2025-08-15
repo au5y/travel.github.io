@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2025 Animated Travel Map</title>
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <style>
+        body { margin: 0; font-family: sans-serif; }
+        #map { height: 100vh; width: 100vw; }
+        .controls {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 15px;
+            border-radius: 5px;
+            z-index: 1000;
+            border: 2px solid #ccc;
+        }
+        .info-box {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 10px;
+            border-radius: 5px;
+            z-index: 1000;
+            font-size: 1.2em;
+            border: 2px solid #ccc;
+        }
+        .controls label {
+            display: block;
+            margin-bottom: 10px;
+            font-weight: bold;
+        }
+        .leaflet-fade-path {
+            transition: stroke-opacity 2s linear, color 2s linear, weight 2s linear;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="map"></div>
+    <div class="controls">
+        <label for="speed-slider">Adjust Speed</label>
+        <input type="range" id="speed-slider" min="0.5" max="5" value="1.5" step="0.1" style="width: 100%;">
+    </div>
+    <div id="info-box">Starting Journey...</div>
+
+    <script>
+        // --- 2. YOUR TRAVEL DATA (HARCODED) ---
+        const travelData = [
+            { location_name: 'Death Valley, CA', lat: 36.5053891, lon: -117.0794078, method: 'Car' },
+            { location_name: 'Reno, NV', lat: 39.525749, lon: -119.81305, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Plane' },
+            { location_name: 'New York, NY', lat: 40.750422, lon: -73.996328, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Millville, NJ', lat: 39.370401, lon: -75.04282, method: 'Car' },
+            { location_name: 'Philadelphia, PA', lat: 40.001811, lon: -75.11787, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Lincoln, NH', lat: 44.049183, lon: -71.653505, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Reno, NV', lat: 39.525749, lon: -119.81305, method: 'Car' },
+            { location_name: 'Los Angeles, CA', lat: 33.973951, lon: -118.24841, method: 'Plane' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Plane' },
+            { location_name: 'Franconia, NH', lat: 44.212814, lon: -71.737162, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Miami, FL', lat: 25.925062, lon: -80.170476, method: 'Plane' },
+            { location_name: 'Tampa Bay, FL', lat: 27.996097, lon: -82.582035, method: 'Car' },
+            { location_name: 'Atlanta, GA', lat: 33.84435, lon: -84.47404, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Plane' },
+            { location_name: 'Franconia, NH', lat: 44.212814, lon: -71.737162, method: 'Car' },
+            { location_name: 'Ocean City, NJ', lat: 39.248434, lon: -74.622956, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Green Mountain National Forest, VT', lat: 43.834421, lon: -72.952951, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Reno, NV', lat: 39.525749, lon: -119.81305, method: 'Plane' },
+            { location_name: 'Pasco, WA', lat: 46.23681, lon: -119.10023, method: 'Car' },
+            { location_name: 'Reno, NV', lat: 39.525749, lon: -119.81305, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Plane' },
+            { location_name: 'Jay Peak, VT', lat: 44.869117, lon: -72.450485, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Truckee, CA', lat: 39.3781, lon: -120.18638, method: 'Plane' },
+            { location_name: 'Evergreen, CO', lat: 39.522014, lon: -105.22395, method: 'Plane' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Sandwich, MA', lat: 41.711291, lon: -70.477482, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Waitsfield, VT', lat: 44.192186, lon: -72.843868, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Berkshires, MA', lat: 42.349503, lon: -73.259881, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Columbia, SC', lat: 34.00071, lon: -81.034814, method: 'Plane' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Plane' },
+            { location_name: 'Reno, NV', lat: 39.525749, lon: -119.81305, method: 'Plane' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Car' },
+            { location_name: 'Reno, NV', lat: 39.525749, lon: -119.81305, method: 'Plane' },
+            { location_name: 'Pasco, WA', lat: 46.23681, lon: -119.10023, method: 'Car' },
+            { location_name: 'Boston, MA', lat: 42.354318, lon: -71.073449, method: 'Plane' }
+        ];
+
+        // --- 3. MAP & CONTROLS INITIALIZATION ---
+        const map = L.map('map').setView([39.8283, -98.5795], 4);
+        L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            attribution: '&copy; OpenStreetMap contributors &copy; CARTO'
+        }).addTo(map);
+
+        const infoBox = document.getElementById('info-box');
+        const speedSlider = document.getElementById('speed-slider');
+
+        // --- 4. ICONS & STYLING ---
+        function createMovingIcon(type) {
+            const iconClass = type === 'Car' ? 'fa-car' : 'fa-plane';
+            const color = type === 'Car' ? '#007bff' : '#dc3545';
+            return L.divIcon({
+                html: `<i class="fa-solid ${iconClass}" style="color: ${color}; font-size: 24px; text-shadow: 0 0 3px black;"></i>`,
+                className: 'moving-icon', iconSize: [24, 24], iconAnchor: [12, 12]
+            });
+        }
+
+        // --- 5. ANIMATION LOGIC ---
+        const delay = ms => new Promise(res => setTimeout(res, ms));
+
+        async function animateJourney() {
+            L.marker([travelData[0].lat, travelData[0].lon])
+                .addTo(map)
+                .bindPopup(`<b>Starting Point:</b><br>${travelData[0].location_name}`)
+                .openPopup();
+            
+            setTimeout(() => map.closePopup(), 2000);
+
+            for (let i = 0; i < travelData.length - 1; i++) {
+                const startPoint = travelData[i];
+                const endPoint = travelData[i + 1];
+
+                infoBox.innerHTML = `Traveling from <b>${startPoint.location_name}</b> to <b>${endPoint.location_name}</b>`;
+
+                let routeCoords;
+                if (endPoint.method === 'Car') {
+                    routeCoords = await getCarRoute(startPoint, endPoint);
+                } else {
+                    routeCoords = [[startPoint.lat, startPoint.lon], [endPoint.lat, endPoint.lon]];
+                }
+                
+                await animateMarker(routeCoords, endPoint.method);
+
+                const endMarker = L.marker([endPoint.lat, endPoint.lon]).addTo(map);
+                endMarker.bindPopup(`<b>${endPoint.location_name}</b>`).openPopup();
+                
+                setTimeout(() => endMarker.closePopup(), 2000);
+            }
+            infoBox.innerHTML = '<b>Journey Complete!</b>';
+        }
+
+        // --- 6. ROUTING AND ANIMATION HELPERS ---
+        async function getCarRoute(start, end) {
+            const url = `https://router.project-osrm.org/route/v1/driving/${start.lon},${start.lat};${end.lon},${end.lat}?overview=full&geometries=geojson`;
+            try {
+                const response = await fetch(url);
+                const data = await response.json();
+                const leafletCoords = data.routes[0].geometry.coordinates.map(coord => [coord[1], coord[0]]);
+                return leafletCoords;
+            } catch (error) {
+                console.error("Could not fetch car route:", error);
+                return [[start.lat, start.lon], [end.lat, end.lon]];
+            }
+        }
+
+        function animateMarker(routeCoords, travelType) {
+            return new Promise(resolve => {
+                let animationMarker = L.marker(routeCoords[0], { icon: createMovingIcon(travelType) }).addTo(map);
+                let drawnRoute = L.polyline([], {
+                    color: travelType === 'Car' ? '#007bff' : '#dc3545',
+                    weight: travelType === 'Car' ? 4 : 3,
+                    opacity: 0.9,
+                    dashArray: travelType === 'Car' ? '' : '10, 10'
+                }).addTo(map);
+                
+                const totalDistance = L.polyline(routeCoords).getLatLngs().reduce((acc, latlng, i, arr) => (i === 0) ? 0 : acc + latlng.distanceTo(arr[i-1]), 0);
+                
+                let startTime = performance.now();
+
+                function animationStep(timestamp) {
+                    const speedMultiplier = parseFloat(speedSlider.value);
+                    const currentSpeed = (250 * 1000) * speedMultiplier;
+                    const duration = (totalDistance / currentSpeed) * 1000;
+
+                    const elapsedTime = timestamp - startTime;
+                    const progress = Math.min(elapsedTime / duration, 1);
+                    
+                    const pointsToDraw = getPointsUpToProgress(routeCoords, progress);
+                    animationMarker.setLatLng(pointsToDraw[pointsToDraw.length - 1]);
+                    drawnRoute.setLatLngs(pointsToDraw);
+
+                    if (progress < 1) {
+                        requestAnimationFrame(animationStep);
+                    } else {
+                        map.removeLayer(animationMarker);
+                        
+                        // Fading line logic
+                        drawnRoute.setStyle({ className: 'leaflet-fade-path' });
+                        setTimeout(() => {
+                           drawnRoute.setStyle({ color: '#aaa', weight: 2.5, opacity: 0.5, dashArray: '' });
+                        }, 50);
+                        
+                        resolve();
+                    }
+                }
+                requestAnimationFrame(animationStep);
+            });
+        }
+        
+        function getPointsUpToProgress(latlngs, progress) {
+            const totalDist = L.polyline(latlngs).getLatLngs().reduce((acc, latlng, i, arr) => (i === 0) ? 0 : acc + latlng.distanceTo(arr[i-1]), 0);
+            const targetDist = totalDist * progress;
+            let traveledDist = 0;
+            const points = [latlngs[0]];
+
+            for (let i = 1; i < latlngs.length; i++) {
+                const prev = latlngs[i-1];
+                const curr = latlngs[i];
+                const segmentDist = L.latLng(prev).distanceTo(curr);
+
+                if (traveledDist + segmentDist >= targetDist) {
+                    const remainingDist = targetDist - traveledDist;
+                    const segmentProgress = remainingDist / segmentDist;
+                    points.push(L.latLng(
+                        prev[0] + (curr[0] - prev[0]) * segmentProgress,
+                        prev[1] + (curr[1] - prev[1]) * segmentProgress
+                    ));
+                    return points;
+                }
+                traveledDist += segmentDist;
+                points.push(curr);
+            }
+            return latlngs;
+        }
+
+        // --- 7. START THE JOURNEY ---
+        document.addEventListener('DOMContentLoaded', animateJourney);
+
+    </script>
+
+</body>
+</html>
